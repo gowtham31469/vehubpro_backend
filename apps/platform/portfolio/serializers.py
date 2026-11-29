@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from typing import Any
 
@@ -8,6 +9,8 @@ from apps.platform.portfolio.models import InventoryFeature, InventoryVehicle, V
 from apps.platform.vehicles.models import VehicleBrand
 from core.storage import delete_stored_media, resolve_media_url, upload_image_file, upload_thumbnail_only
 from core.storage.exceptions import StorageValidationError
+
+logger = logging.getLogger(__name__)
 
 
 def _inventory_feature_integrity_errors(exc: IntegrityError) -> dict[str, Any]:
@@ -235,11 +238,20 @@ class InventoryVehicleSerializer(serializers.ModelSerializer):
         Regenerate the single cover thumbnail from the raw bytes of the photo
         that is now first — always a just-uploaded file, since we thumbnail
         it in-memory rather than re-downloading an already-stored photo.
+
+        The cover thumbnail is a nice-to-have (get_cover_thumbnail_url falls
+        back to the full photo when absent) — a transient storage hiccup
+        here (e.g. an S3 blip) must never fail the vehicle create/update
+        that already succeeded in uploading the real photo.
         """
-        if instance.cover_thumbnail:
-            delete_stored_media(instance.cover_thumbnail)
-        thumb_key = upload_thumbnail_only(new_first_file, folder="inventory_vehicles", record_id=str(instance.id))
-        instance.cover_thumbnail = thumb_key or ""
+        try:
+            if instance.cover_thumbnail:
+                delete_stored_media(instance.cover_thumbnail)
+            thumb_key = upload_thumbnail_only(new_first_file, folder="inventory_vehicles", record_id=str(instance.id))
+            instance.cover_thumbnail = thumb_key or ""
+        except Exception:
+            logger.warning("Could not regenerate cover thumbnail for vehicle %s", instance.id, exc_info=True)
+            instance.cover_thumbnail = ""
 
     def create(self, validated_data):
         photo_files = validated_data.pop("photo_files", None) or []
