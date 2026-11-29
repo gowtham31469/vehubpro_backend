@@ -56,6 +56,33 @@ def upload_branding_asset(
     raise StorageConfigError(f"Unsupported STORAGE_TYPE: {backend}")
 
 
+# Hero banners are full-width marketing photos, not small logos/icons — give
+# them their own (larger) size cap and let webp through, via the same image
+# validator every other "general photo" upload in this app uses, while still
+# storing under the branding key layout (tenant_branding/<id>/hero_banner/...)
+# so it shows up alongside logo/dark_logo/favicon in the same storage tree.
+HERO_BANNER_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+def upload_hero_banner_asset(uploaded_file: UploadedFile, *, tenant_id: str) -> str:
+    """
+    Validate and store a tenant's public-homepage hero banner photo.
+    Returns value to persist (relative path or S3 key).
+    """
+    ext = validate_image_upload(uploaded_file, max_bytes=HERO_BANNER_MAX_UPLOAD_BYTES)
+    relative_key = build_tenant_branding_key(str(tenant_id), "hero_banner", ext)
+    backend = getattr(settings, "STORAGE_TYPE", "LOCAL").upper()
+
+    if backend == "LOCAL":
+        return save_upload_local(uploaded_file, relative_key)
+    if backend == "S3":
+        content_type = (uploaded_file.content_type or "").split(";")[0].strip() or None
+        return upload_to_s3(uploaded_file, relative_key, content_type)
+
+    logger.error("Unsupported STORAGE_TYPE: %s", backend)
+    raise StorageConfigError(f"Unsupported STORAGE_TYPE: {backend}")
+
+
 def build_media_image_key(folder: str, record_id: str, ext: str) -> str:
     """
     Relative path / S3 key for a model image.

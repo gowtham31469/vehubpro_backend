@@ -516,6 +516,7 @@ class PublicTenantBrandingAPIView(APIView):
                 message="Tenant branding retrieved successfully.",
                 data={
                     "logo_url": None,
+                    "hero_banner_url": None,
                     "primary_color": None,
                     "business_name": tenant.name,
                     "address": (pii.address or None) if pii else None,

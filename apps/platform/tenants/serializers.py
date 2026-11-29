@@ -9,6 +9,7 @@ from core.storage import (
     delete_stored_media,
     resolve_media_url,
     upload_branding_asset,
+    upload_hero_banner_asset,
 )
 
 logger = logging.getLogger(__name__)
@@ -66,10 +67,12 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
     logo_file = serializers.FileField(write_only=True, required=False, allow_null=True)
     dark_logo_file = serializers.FileField(write_only=True, required=False, allow_null=True)
     favicon_file = serializers.FileField(write_only=True, required=False, allow_null=True)
+    hero_banner_file = serializers.FileField(write_only=True, required=False, allow_null=True)
 
     logo_url = serializers.SerializerMethodField(read_only=True)
     dark_logo_url = serializers.SerializerMethodField(read_only=True)
     favicon_url = serializers.SerializerMethodField(read_only=True)
+    hero_banner_url = serializers.SerializerMethodField(read_only=True)
     business_name = serializers.CharField(source="tenant.name", read_only=True)
 
     class Meta:
@@ -80,12 +83,15 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
             "logo",
             "dark_logo",
             "favicon",
+            "hero_banner",
             "logo_url",
             "dark_logo_url",
             "favicon_url",
+            "hero_banner_url",
             "logo_file",
             "dark_logo_file",
             "favicon_file",
+            "hero_banner_file",
             "primary_color",
             "instagram_handle",
             "whatsapp_number",
@@ -101,6 +107,7 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
             "logo",
             "dark_logo",
             "favicon",
+            "hero_banner",
         ]
 
     def get_logo_url(self, obj):
@@ -112,16 +119,22 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
     def get_favicon_url(self, obj):
         return _resolve_branding_url(obj.favicon)
 
+    def get_hero_banner_url(self, obj):
+        return _resolve_branding_url(obj.hero_banner)
+
     def _upload_branding_file(self, instance, attr: str, uploaded, asset_kind: str) -> None:
         if uploaded is None:
             return
         old_ref = getattr(instance, attr)
         try:
-            ref = upload_branding_asset(
-                uploaded,
-                tenant_id=str(instance.tenant_id),
-                asset_kind=asset_kind,
-            )
+            if asset_kind == "hero_banner":
+                ref = upload_hero_banner_asset(uploaded, tenant_id=str(instance.tenant_id))
+            else:
+                ref = upload_branding_asset(
+                    uploaded,
+                    tenant_id=str(instance.tenant_id),
+                    asset_kind=asset_kind,
+                )
         except StorageValidationError as exc:
             raise serializers.ValidationError({f"{attr}_file": str(exc)}) from exc
         except StorageError as exc:
@@ -134,6 +147,7 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
         logo_file = validated_data.pop("logo_file", None)
         dark_logo_file = validated_data.pop("dark_logo_file", None)
         favicon_file = validated_data.pop("favicon_file", None)
+        hero_banner_file = validated_data.pop("hero_banner_file", None)
 
         instance = TenantBranding.objects.create(**validated_data)
 
@@ -147,6 +161,9 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
         if favicon_file is not None:
             self._upload_branding_file(instance, "favicon", favicon_file, "favicon")
             update_fields.append("favicon")
+        if hero_banner_file is not None:
+            self._upload_branding_file(instance, "hero_banner", hero_banner_file, "hero_banner")
+            update_fields.append("hero_banner")
         if update_fields:
             update_fields.append("updated_at")
             instance.save(update_fields=update_fields)
@@ -157,6 +174,7 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
         logo_file = validated_data.pop("logo_file", None)
         dark_logo_file = validated_data.pop("dark_logo_file", None)
         favicon_file = validated_data.pop("favicon_file", None)
+        hero_banner_file = validated_data.pop("hero_banner_file", None)
 
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
@@ -172,6 +190,9 @@ class TenantBrandingSerializer(serializers.ModelSerializer):
         if favicon_file is not None:
             self._upload_branding_file(instance, "favicon", favicon_file, "favicon")
             update_fields.append("favicon")
+        if hero_banner_file is not None:
+            self._upload_branding_file(instance, "hero_banner", hero_banner_file, "hero_banner")
+            update_fields.append("hero_banner")
         if update_fields:
             update_fields.append("updated_at")
             instance.save(update_fields=update_fields)
@@ -398,6 +419,7 @@ class PublicTenantBrandingSerializer(serializers.ModelSerializer):
     """
 
     logo_url = serializers.SerializerMethodField()
+    hero_banner_url = serializers.SerializerMethodField()
     business_name = serializers.CharField(source="tenant.name", read_only=True)
     address = serializers.SerializerMethodField()
     phone = serializers.SerializerMethodField()
@@ -408,6 +430,7 @@ class PublicTenantBrandingSerializer(serializers.ModelSerializer):
         model = TenantBranding
         fields = [
             "logo_url",
+            "hero_banner_url",
             "primary_color",
             "business_name",
             "address",
@@ -421,6 +444,9 @@ class PublicTenantBrandingSerializer(serializers.ModelSerializer):
 
     def get_logo_url(self, obj):
         return _resolve_branding_url(obj.logo)
+
+    def get_hero_banner_url(self, obj):
+        return _resolve_branding_url(obj.hero_banner)
 
     def get_address(self, obj):
         pii = getattr(obj.tenant, "pii", None)

@@ -43,6 +43,16 @@ class TenantBranding(BaseModel):
         blank=True,
         help_text="Relative path under MEDIA (LOCAL) or S3 object key.",
     )
+    hero_banner = models.CharField(
+        max_length=512,
+        null=True,
+        blank=True,
+        help_text=(
+            "Relative path under MEDIA (LOCAL) or S3 object key. The tenant's own "
+            "photo for the public homepage hero — falls back to a generic stock "
+            "photo on the frontend when unset."
+        ),
+    )
     primary_color = models.CharField(max_length=20, null=True, blank=True)
 
     # Public "landing card" contact channels — shown on the public landing page
