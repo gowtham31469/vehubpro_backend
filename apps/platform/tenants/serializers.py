@@ -411,6 +411,12 @@ class TenantInvoiceSettingsSerializer(serializers.ModelSerializer):
         return instance
 
 
+# Shared S3 object used as the public homepage hero photo for any tenant that
+# hasn't uploaded its own hero_banner yet — replaces the old bundled local
+# stock image as the "nothing uploaded" fallback.
+DEFAULT_HERO_BANNER_KEY = "tenant_branding/hero.webp"
+
+
 class PublicTenantBrandingSerializer(serializers.ModelSerializer):
     """
     Read-only, no-auth serializer exposing only safe, public-facing fields —
@@ -446,7 +452,7 @@ class PublicTenantBrandingSerializer(serializers.ModelSerializer):
         return _resolve_branding_url(obj.logo)
 
     def get_hero_banner_url(self, obj):
-        return _resolve_branding_url(obj.hero_banner)
+        return _resolve_branding_url(obj.hero_banner) or _resolve_branding_url(DEFAULT_HERO_BANNER_KEY)
 
     def get_address(self, obj):
         pii = getattr(obj.tenant, "pii", None)
