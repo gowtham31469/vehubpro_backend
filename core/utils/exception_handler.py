@@ -1,7 +1,11 @@
+import logging
+
 from rest_framework import status
 from rest_framework.views import exception_handler as drf_exception_handler
 
 from core.utils.api_response import error_response
+
+logger = logging.getLogger(__name__)
 
 
 def custom_exception_handler(exc, context):
@@ -9,6 +13,23 @@ def custom_exception_handler(exc, context):
     request = context.get("request")
 
     if response is None:
+        # An unexpected exception — the client only gets a generic 500, so this
+        # log line (with the full traceback) is the ONLY record of what broke.
+        # Without it, logs/error.log just said "Internal Server Error: <path>".
+        view = context.get("view")
+        user = getattr(request, "user", None)
+        logger.error(
+            "Unhandled exception in %s %s (view=%s, user=%s, tenant=%s, content_type=%s, content_length=%s, user_agent=%s)",
+            getattr(request, "method", "?"),
+            getattr(request, "path", "?"),
+            type(view).__name__ if view is not None else "?",
+            getattr(user, "pk", None),
+            getattr(user, "tenant_id", None),
+            request.META.get("CONTENT_TYPE", "") if request is not None else "",
+            request.META.get("CONTENT_LENGTH", "") if request is not None else "",
+            request.META.get("HTTP_USER_AGENT", "") if request is not None else "",
+            exc_info=(type(exc), exc, exc.__traceback__),
+        )
         return error_response(
             request,
             code="INTERNAL_SERVER_ERROR",
