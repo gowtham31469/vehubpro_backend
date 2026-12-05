@@ -55,6 +55,7 @@ from apps.platform.vendors.service import (
 )
 from core.utils.api_response import error_response, success_response
 from core.utils.pagination import build_paginated_data
+from core.utils.request_data import copy_request_data
 
 
 def _tenant_context(request):
@@ -137,7 +138,7 @@ class VendorCategoryListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VendorCategorySerializer(data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -176,7 +177,7 @@ class VendorCategoryDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VendorCategorySerializer(instance, data=payload, partial=partial, context={"request": request})
         serializer.is_valid(raise_exception=True)

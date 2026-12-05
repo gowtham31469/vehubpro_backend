@@ -43,6 +43,7 @@ from apps.platform.quotations.service import (
     QuotationService,
 )
 from core.utils.api_response import error_response, success_response
+from core.utils.request_data import copy_request_data
 
 _SELECT_RELATED = (
     "customer",
@@ -116,7 +117,7 @@ class QuotationListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         payload.pop("quotation_number", None)
         payload.pop("version", None)
@@ -172,7 +173,7 @@ class QuotationDetailAPIView(APIView):
         if error:
             return error
         instance = _get_quotation(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         for locked_field in ("tenant", "quotation_number", "version", "parent_quotation", "is_latest", "status"):
             payload.pop(locked_field, None)
         serializer = QuotationSerializer(

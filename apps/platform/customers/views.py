@@ -9,6 +9,7 @@ from apps.platform.customers.permissions import IsAuthenticatedCustomerAccess
 from apps.platform.customers.serializers import CustomerSerializer
 from core.utils.api_response import error_response, success_response
 from core.utils.pagination import build_paginated_data
+from core.utils.request_data import copy_request_data
 
 
 def _is_archive_flag(request):
@@ -59,7 +60,7 @@ class CustomerListCreateAPIView(APIView):
         tenant_id, error = self._tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
 
         serializer = CustomerSerializer(data=payload)
@@ -116,7 +117,7 @@ class CustomerDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = CustomerSerializer(instance, data=payload)
         serializer.is_valid(raise_exception=True)
@@ -134,7 +135,7 @@ class CustomerDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = CustomerSerializer(instance, data=payload, partial=True)
         serializer.is_valid(raise_exception=True)

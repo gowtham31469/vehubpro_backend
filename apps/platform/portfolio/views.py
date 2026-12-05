@@ -14,6 +14,7 @@ from apps.platform.portfolio.serializers import (
 )
 from core.utils.api_response import error_response, success_response
 from core.utils.pagination import build_paginated_data
+from core.utils.request_data import copy_request_data
 
 
 def _is_archive_flag(request):
@@ -71,7 +72,7 @@ class InventoryVehicleListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         payload.pop("tenant_id", None)
 
@@ -127,7 +128,7 @@ class InventoryVehicleDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         payload.pop("tenant_id", None)
         serializer = InventoryVehicleSerializer(
@@ -186,7 +187,7 @@ class InventoryFeatureListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = InventoryFeatureSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
@@ -231,7 +232,7 @@ class InventoryFeatureDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = InventoryFeatureSerializer(instance, data=payload, partial=partial)
         serializer.is_valid(raise_exception=True)

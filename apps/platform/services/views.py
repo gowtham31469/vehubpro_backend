@@ -21,6 +21,7 @@ from apps.platform.services.serializers import (
 )
 from core.utils.api_response import error_response, success_response
 from core.utils.pagination import build_paginated_data
+from core.utils.request_data import copy_request_data
 
 
 def _is_archive_flag(request):
@@ -81,7 +82,7 @@ class ServiceCategoryListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = ServiceCategorySerializer(data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -129,7 +130,7 @@ class ServiceCategoryDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = ServiceCategorySerializer(instance, data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -156,7 +157,7 @@ class ServiceCategoryDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = ServiceCategorySerializer(
             instance, data=payload, partial=True, context={"request": request}
@@ -234,7 +235,7 @@ class LabourCategoryListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = LabourCategorySerializer(data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -282,7 +283,7 @@ class LabourCategoryDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = LabourCategorySerializer(instance, data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -309,7 +310,7 @@ class LabourCategoryDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = LabourCategorySerializer(
             instance, data=payload, partial=True, context={"request": request}
@@ -496,7 +497,7 @@ class ServiceItemListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = ServiceItemSerializer(data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -545,7 +546,7 @@ class ServiceItemDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = ServiceItemSerializer(instance, data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -572,7 +573,7 @@ class ServiceItemDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = ServiceItemSerializer(
             instance, data=payload, partial=True, context={"request": request}

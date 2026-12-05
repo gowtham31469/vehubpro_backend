@@ -17,6 +17,7 @@ from apps.platform.vehicles.serializers import (
 )
 from core.utils.api_response import error_response, success_response
 from core.utils.pagination import build_paginated_data
+from core.utils.request_data import copy_request_data
 
 
 def _is_archive_flag(request):
@@ -319,7 +320,7 @@ class VehicleBrandListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VehicleBrandSerializer(data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -359,7 +360,7 @@ class VehicleBrandDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VehicleBrandSerializer(instance, data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -377,7 +378,7 @@ class VehicleBrandDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VehicleBrandSerializer(
             instance, data=payload, partial=True, context={"request": request}
@@ -448,7 +449,7 @@ class VehicleModelListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VehicleModelSerializer(data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -487,7 +488,7 @@ class VehicleModelDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VehicleModelSerializer(instance, data=payload, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -505,7 +506,7 @@ class VehicleModelDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         serializer = VehicleModelSerializer(instance, data=payload, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -570,7 +571,7 @@ class ServiceVehicleListCreateAPIView(APIView):
         tenant_id, error = _tenant_context(request)
         if error:
             return error
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         payload.pop("tenant_id", None)
 
@@ -622,7 +623,7 @@ class ServiceVehicleDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         payload.pop("tenant_id", None)
         serializer = ServiceVehicleSerializer(instance, data=payload, context={"request": request})
@@ -641,7 +642,7 @@ class ServiceVehicleDetailAPIView(APIView):
         if error:
             return error
         instance = self.get_object(request, pk)
-        payload = request.data.copy()
+        payload = copy_request_data(request.data)
         payload.pop("tenant", None)
         payload.pop("tenant_id", None)
         serializer = ServiceVehicleSerializer(instance, data=payload, partial=True, context={"request": request})
