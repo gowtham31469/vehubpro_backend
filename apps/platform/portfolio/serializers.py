@@ -2,15 +2,24 @@ import logging
 from datetime import date
 from typing import Any
 
-from django.db import IntegrityError
-from rest_framework import serializers
+from django.db import IntegrityError, transaction
+from rest_framework import serializers, status
+from rest_framework.exceptions import APIException
 
 from apps.platform.portfolio.models import InventoryFeature, InventoryVehicle, VisitRequest, VisitRequestStatusEvent
 from apps.platform.vehicles.models import VehicleBrand
 from core.storage import delete_stored_media, resolve_media_url, upload_image_file, upload_thumbnail_only
-from core.storage.exceptions import StorageValidationError
+from core.storage.exceptions import StorageError, StorageValidationError
 
 logger = logging.getLogger(__name__)
+
+
+class PhotoStorageUnavailable(APIException):
+    """Photo storage (S3/local disk) failed — not the user's fault, so not a 400."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Could not save the photos right now. Please try again in a moment."
+    default_code = "photo_storage_unavailable"
 
 
 def _inventory_feature_integrity_errors(exc: IntegrityError) -> dict[str, Any]:
@@ -225,12 +234,28 @@ class InventoryVehicleSerializer(serializers.ModelSerializer):
         return attrs
 
     def _upload_photos(self, photo_files, record_id) -> list[str]:
+        """
+        Store every new photo, or none of them: if one fails, the ones already
+        stored for this request are deleted again so nothing is left orphaned.
+
+        A bad file (too big, wrong type) is a 400 the user can act on; a storage
+        failure (e.g. an S3 error) used to escape as an unhandled exception and
+        surface as a bare 500 "Internal server error" — now it's a clear 503.
+        """
         keys = []
         try:
             for f in photo_files:
                 keys.append(upload_image_file(f, folder="inventory_vehicles", record_id=str(record_id)))
         except StorageValidationError as exc:
-            raise serializers.ValidationError({"photo_files": str(exc)}) from exc
+            for key in keys:
+                delete_stored_media(key)
+            name = getattr(f, "name", "") or "photo"
+            raise serializers.ValidationError({"photo_files": f"{name}: {exc}"}) from exc
+        except StorageError as exc:
+            logger.exception("Photo storage failed for inventory vehicle %s", record_id)
+            for key in keys:
+                delete_stored_media(key)
+            raise PhotoStorageUnavailable() from exc
         return keys
 
     def _replace_cover_thumbnail(self, instance, new_first_file) -> None:
@@ -257,13 +282,17 @@ class InventoryVehicleSerializer(serializers.ModelSerializer):
         photo_files = validated_data.pop("photo_files", None) or []
         validated_data.pop("remove_photos", None)
 
-        instance = super().create(validated_data)
+        # One transaction: if storing the photos fails, the vehicle row is rolled
+        # back too, instead of leaving a half-created listing with no photos
+        # (and a duplicate when the user retries).
+        with transaction.atomic():
+            instance = super().create(validated_data)
 
-        if photo_files:
-            instance.photos = self._upload_photos(photo_files, instance.id)
-            if instance.photos:
-                self._replace_cover_thumbnail(instance, photo_files[0])
-            instance.save(update_fields=["photos", "cover_thumbnail", "updated_at"])
+            if photo_files:
+                instance.photos = self._upload_photos(photo_files, instance.id)
+                if instance.photos:
+                    self._replace_cover_thumbnail(instance, photo_files[0])
+                instance.save(update_fields=["photos", "cover_thumbnail", "updated_at"])
         return instance
 
     def update(self, instance, validated_data):
